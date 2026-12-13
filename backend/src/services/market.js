@@ -89,7 +89,8 @@ export async function prices(filters = {}, options = {}) {
   const dateCache = options.latestDateCache || latestDateCache;
   const now = (options.now || Date.now)();
   const fetchImpl = options.fetchImpl || globalThis.fetch;
-  const apiKey = String(options.apiKey ?? process.env.AGMARKET_API_KEY ?? process.env.AGMARKNET_API_KEY ?? '').trim();
+  // AGMARKNET_API_KEY is canonical; keep AGMARKET_API_KEY as a legacy fallback.
+  const apiKey = String(options.apiKey ?? process.env.AGMARKNET_API_KEY ?? process.env.AGMARKET_API_KEY ?? '').trim();
   const base = String(options.baseUrl ?? process.env.AGMARKNET_BASE_URL ?? '').trim();
   const resourceId = String(options.resourceId ?? process.env.AGMARKNET_RESOURCE_ID ?? '').trim();
   const cacheKey = JSON.stringify([resourceId, filters]);

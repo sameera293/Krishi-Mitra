@@ -1,8 +1,21 @@
-FROM node:22-alpine
+﻿FROM node:22-alpine
+
 WORKDIR /app
-COPY backend/package.json ./package.json
-RUN npm install --omit=dev
-COPY backend/src ./src
-COPY backend/migrations ./migrations
+
+# Copy npm workspace manifests and the root lockfile
+COPY package.json package-lock.json ./
+COPY backend/package.json ./backend/package.json
+COPY frontend/package.json ./frontend/package.json
+
+# Install only backend production dependencies
+RUN npm ci --omit=dev --workspace=@krishi-mitra/backend --include-workspace-root=false
+
+# Copy backend application files
+COPY backend/src ./backend/src
+COPY backend/migrations ./backend/migrations
+
+WORKDIR /app/backend
+
 EXPOSE 4000
-CMD ["node","src/server.js"]
+
+CMD ["node", "src/server.js"]

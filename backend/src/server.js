@@ -1,11 +1,10 @@
 import dotenv from 'dotenv';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from './app.js';
+import { validateJwtSecret } from './config/security.js';
 
 dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) });
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'replace-with-a-long-random-secret') {
-  throw new Error('Set a unique JWT_SECRET in the environment before starting the API');
-}
+validateJwtSecret(process.env.JWT_SECRET, process.env.NODE_ENV);
 
 export const app = createApp();
 

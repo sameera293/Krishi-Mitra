@@ -2,9 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
 import { createApi } from '../src/routes/api.js';
 
-export async function startTestServer({ query, withTransaction, weather, prices, fetch, environment, frontendOrigins = ['http://client.test'], rateLimitLimit = 1000 }) {
+export async function startTestServer({
+  query, withTransaction, weather, prices, fetch, environment,
+  frontendOrigins = ['http://client.test'], rateLimitLimit = 1000,
+  loginRateLimit = 1000, registerRateLimit = 1000, readinessCheck, nodeEnv, trustProxy,
+}) {
   const api = createApi({ query, withTransaction, weather, prices, fetch, environment });
-  const app = createApp({ apiRouter: api, frontendOrigins, rateLimitLimit });
+  const app = createApp({ apiRouter: api, frontendOrigins, rateLimitLimit, loginRateLimit, registerRateLimit, readinessCheck, nodeEnv, trustProxy });
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve, reject) => {
     server.once('listening', resolve);

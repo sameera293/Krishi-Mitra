@@ -77,7 +77,7 @@ Review `ml/models/evaluation.json` before enabling inference. Validate the model
 ## Providers
 
 - **Weather:** set `OPENWEATHER_API_KEY`. Current conditions and forecast endpoints require coordinates. Weather data are a point-in-time supplement, never a growing-season forecast. A process-local ten-minute cache is used; stale values are explicitly marked.
-- **Market prices:** register for the relevant Government Open Data (data.gov.in) Agmarknet resource and configure `AGMARKNET_API_KEY`, `AGMARKNET_BASE_URL`, and `AGMARKNET_RESOURCE_ID`. The adapter returns provider records without manufacturing values; verify the resource's field names and API access in your account before launch. Cached, stale and unavailable status are explicit.
+- **Market prices:** register for the relevant Government Open Data (data.gov.in) Agmarknet resource and configure `AGMARKNET_API_KEY`, `AGMARKNET_BASE_URL`, and `AGMARKNET_RESOURCE_ID`. The adapter retains `AGMARKET_API_KEY` as a legacy fallback. It returns provider records without manufacturing values; verify the resource's field names and API access in your account before launch. Cached, stale and unavailable status are explicit.
 - Keep credentials on the server. Never put provider secrets in `VITE_*` variables.
 
 ## Roles and initial admin
@@ -86,7 +86,7 @@ Public registration permits farmer and expert roles only. Provision the first ad
 
 ## Deployment notes
 
-Build and deploy frontend, backend, database and ML as separate services. Set `VITE_API_URL` to the public API origin/path at frontend build time; set `DATABASE_URL`, a strong `JWT_SECRET`, `FRONTEND_ORIGIN`, `ML_SERVICE_URL`, and provider credentials on the backend. Use TLS, managed PostgreSQL backups, secret management and restricted database networking. Run `backend/migrations` through a controlled migration job. For Vercel, configure SPA rewrites to `index.html`; deploy API/ML on Render or equivalent and PostgreSQL on Supabase or equivalent. Configure CORS to exact trusted origins.
+Build and deploy frontend, backend, database and ML as separate services. Set `NODE_ENV=production` on the backend. Set `VITE_API_URL` to the public API origin/path at frontend build time; set `DATABASE_URL`, a random `JWT_SECRET` (at least 32 bytes in production), `FRONTEND_ORIGIN`, `ML_SERVICE_URL`, and provider credentials on the backend. Production `FRONTEND_ORIGIN` must be a comma-separated list of exact HTTPS origins with no wildcard, path, or trailing slash. `TRUST_PROXY_HOPS` is optional and must match the verified number of trusted reverse-proxy hops for the selected host; leave it unset when serving directly. The backend exposes `/health` for process liveness and `/ready` for a bounded PostgreSQL readiness check. Use TLS, managed PostgreSQL backups, secret management and restricted database networking. Run `backend/migrations` through a controlled migration job. For Vercel, configure SPA rewrites to `index.html`; deploy API/ML on Render or equivalent and PostgreSQL on Supabase or equivalent. Configure CORS to exact trusted origins.
 
 ## Verification
 

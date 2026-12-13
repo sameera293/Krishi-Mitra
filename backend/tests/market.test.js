@@ -48,6 +48,49 @@ test('builds documented data.gov.in requests and maps current Agmarknet records'
   });
 });
 
+test('uses the canonical Agmarknet key and retains the legacy key fallback', async () => {
+  const previous = {
+    canonical: process.env.AGMARKNET_API_KEY,
+    legacy: process.env.AGMARKET_API_KEY,
+    base: process.env.AGMARKNET_BASE_URL,
+    resource: process.env.AGMARKNET_RESOURCE_ID,
+  };
+  process.env.AGMARKNET_API_KEY = 'canonical-test-key';
+  process.env.AGMARKET_API_KEY = 'legacy-test-key';
+  process.env.AGMARKNET_BASE_URL = config.baseUrl;
+  process.env.AGMARKNET_RESOURCE_ID = config.resourceId;
+
+  async function capturedKey() {
+    const requested = [];
+    await prices({}, {
+      cacheStore: new Map(), latestDateCache: new Map(), now: () => 1000,
+      fetchImpl: async url => {
+        requested.push(new URL(url).searchParams.get('api-key'));
+        return requested.length === 1
+          ? jsonResponse({ updated_date: '2026-12-11T23:31:55Z', records: [] })
+          : jsonResponse({ records: [] });
+      },
+    });
+    return requested[0];
+  }
+
+  try {
+    assert.equal(await capturedKey(), 'canonical-test-key');
+    delete process.env.AGMARKNET_API_KEY;
+    assert.equal(await capturedKey(), 'legacy-test-key');
+  } finally {
+    for (const [key, value] of [
+      ['AGMARKNET_API_KEY', previous.canonical],
+      ['AGMARKET_API_KEY', previous.legacy],
+      ['AGMARKNET_BASE_URL', previous.base],
+      ['AGMARKNET_RESOURCE_ID', previous.resource],
+    ]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test('reports a genuine empty result without substituting old or sample prices', async () => {
   let calls = 0;
   const result = await prices({ crop: 'Rice' }, {
