@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14532d">
+  <title>Krishi Mitra</title>
+  <style>
+    :root{font-family:system-ui,sans-serif;color:#173a26;background:#f7f8f4}body{margin:0;min-height:100vh;display:grid;place-items:start center}.card{width:min(42rem,calc(100% - 2rem));margin:2rem 0;padding:1.5rem;background:#fff;border-radius:1rem;box-shadow:0 8px 32px #173a2618}h1{color:#14532d;font-size:1.6rem}p{line-height:1.6}.muted{color:#637369;font-size:.9rem}.guide{border-top:1px solid #e5ece4;padding:1rem 0}.guide h2{font-size:1.1rem;margin:.2rem 0}.guide small{color:#637369}.guide-content{display:grid;gap:.55rem;line-height:1.65;overflow-wrap:anywhere}.guide-content h3{margin:.8rem 0 0;color:#214c31}.guide-content p{margin:.1rem 0;white-space:pre-wrap}.guide-content ol,.guide-content ul{display:grid;gap:.45rem;padding-left:1.4rem}.guide-content a{color:#176b38;text-decoration:underline;overflow-wrap:anywhere}.link{display:inline-block;margin-top:1rem;color:#14532d;font-weight:700}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1 id="title">You are offline</h1>
+    <p id="copy">Connect to the internet to refresh live weather and market prices. New crop predictions also require a connection.</p>
+    <h2 id="guides-title">Saved farming guides</h2>
+    <p id="guide-status" class="muted" role="status">Checking guides saved on this device…</p>
+    <section id="guides" aria-live="polite"></section>
+    <a class="link" id="home" href="/">Return to Krishi Mitra</a>
+  </main>
+  <script>
+    const copy={
+      en:{title:'You are offline',copy:'Connect to the internet to refresh live weather and market prices. New crop predictions also require a connection.',guides:'Saved farming guides',checking:'Checking guides saved on this device…',none:'No guides are saved on this device in this language. Open the Knowledge Center while online to save guides for offline reading.',saved:'Previously loaded guide · saved on this device',home:'Return to Krishi Mitra'},
+      hi:{title:'आप ऑफ़लाइन हैं',copy:'ताज़ा मौसम और मंडी भाव देखने के लिए इंटरनेट से जुड़ें। फसल की नई सिफ़ारिश के लिए भी इंटरनेट चाहिए।',guides:'सहेजी गई खेती की मार्गदर्शिकाएँ',checking:'इस उपकरण पर सहेजी गई मार्गदर्शिकाएँ देख रहे हैं…',none:'इस भाषा में कोई मार्गदर्शिका इस उपकरण पर सहेजी नहीं गई है। ऑफ़लाइन पढ़ने के लिए इंटरनेट रहते ज्ञान केंद्र खोलें।',saved:'पहले देखी गई मार्गदर्शिका · इस उपकरण पर सहेजी गई',home:'कृषि मित्र पर लौटें'},
+      te:{title:'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు',copy:'తాజా వాతావరణం, మార్కెట్ ధరల కోసం ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి. కొత్త పంట సిఫార్సులకు కూడా కనెక్షన్ అవసరం.',guides:'సేవ్ చేసిన వ్యవసాయ మార్గదర్శకాలు',checking:'ఈ పరికరంలో సేవ్ చేసిన మార్గదర్శకాలను చూస్తోంది…',none:'ఈ భాషలో మార్గదర్శకాలు ఈ పరికరంలో సేవ్ కాలేదు. ఆఫ్‌లైన్‌లో చదవడానికి ఇంటర్నెట్ ఉన్నప్పుడు విజ్ఞాన కేంద్రాన్ని తెరవండి.',saved:'ముందుగా లోడ్ చేసిన మార్గదర్శకం · ఈ పరికరంలో సేవ్ చేయబడింది',home:'కృషి మిత్రకు తిరిగి వెళ్లండి'}
+    };
+    const language=['en','hi','te'].includes(localStorage.getItem('language'))?localStorage.getItem('language'):'en';
+    const text=copy[language];
+    document.documentElement.lang=language;
+    for(const [id,key] of [['title','title'],['copy','copy'],['guides-title','guides'],['guide-status','checking'],['home','home']])document.getElementById(id).textContent=text[key];
+    function appendLinkedText(parent,value){
+      const pattern=/(?:\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))|(https?:\/\/[^\s]+)/g;let cursor=0,match;
+      while((match=pattern.exec(value))){if(match.index>cursor)parent.append(document.createTextNode(value.slice(cursor,match.index)));const href=match[2]||match[3],link=document.createElement('a');link.href=href;link.target='_blank';link.rel='noreferrer';link.textContent=match[1]||href;parent.append(link);cursor=pattern.lastIndex}
+      if(cursor<value.length)parent.append(document.createTextNode(value.slice(cursor)));
+    }
+    function renderArticle(value,parent){
+      let paragraph=[],list=null;
+      const flushParagraph=()=>{if(paragraph.length){const p=document.createElement('p');appendLinkedText(p,paragraph.join(' '));parent.append(p)}paragraph=[]};
+      const flushList=()=>{if(list){const el=document.createElement(list.type);for(const item of list.items){const li=document.createElement('li');appendLinkedText(li,item);el.append(li)}parent.append(el)}list=null};
+      for(const raw of String(value||'').split(/\r?\n/)){const line=raw.trim();if(!line){flushParagraph();flushList();continue}const heading=line.match(/^(#{2,3})\s+(.+)$/);if(heading){flushParagraph();flushList();const h=document.createElement(heading[1].length===2?'h3':'h4');h.textContent=heading[2];parent.append(h);continue}const ordered=line.match(/^(\d+)\.\s+(.+)$/),unordered=line.match(/^-\s+(.+)$/);if(ordered||unordered){flushParagraph();const type=ordered?'ol':'ul';if(!list||list.type!==type){flushList();list={type,items:[]}}list.items.push((ordered||unordered)[ordered?2:1].replace(/\*\*(.*?)\*\*/g,'$1'));continue}flushList();paragraph.push(line.replace(/\*\*(.*?)\*\*/g,'$1'))}flushParagraph();flushList();
+    }
+    function showGuides(rows){
+      const status=document.getElementById('guide-status'),container=document.getElementById('guides');
+      if(!rows.length){status.textContent=text.none;return}
+      status.textContent=text.saved;
+      const id=decodeURIComponent(location.pathname.split('/').filter(Boolean)[1]||'');
+      const selected=id?rows.filter(row=>String(row.id)===id):rows;
+      for(const row of (selected.length?selected:rows)){
+        const article=document.createElement('article');article.className='guide';
+        const title=document.createElement('h2');title.textContent=row.displayTitle||'';
+        const meta=document.createElement('small');meta.textContent=[row.category,row.language].filter(Boolean).join(' · ');
+        const content=document.createElement('div');content.className='guide-content';renderArticle(row.displayContent||'',content);
+        article.append(title,meta,content);container.append(article);
+      }
+    }
+    try{
+      const request=indexedDB.open('krishi-mitra-local');
+      request.onsuccess=()=>{const db=request.result;if(!db.objectStoreNames.contains('guides')){db.close();showGuides([]);return}const tx=db.transaction('guides','readonly');const get=tx.objectStore('guides').get(`guides-expanded-v2-${language}`);get.onsuccess=()=>{const rows=Array.isArray(get.result?.value)?get.result.value:[];showGuides(rows.filter(row=>row.contentVersion==='expanded-v2'&&row.displayContent));db.close()};get.onerror=()=>{db.close();showGuides([])}};
+      request.onerror=()=>showGuides([]);
+    }catch{showGuides([])}
+  </script>
+</body>
+</html>

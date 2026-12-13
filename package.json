@@ -1,0 +1,7 @@
+{
+  "name": "krishi-mitra",
+  "private": true,
+  "scripts": {"dev": "concurrently -k \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"", "build": "npm run build --workspace frontend", "start": "npm run start --workspace backend"},
+  "workspaces": ["frontend", "backend"],
+  "devDependencies": {"concurrently": "^9.1.2"}
+}
